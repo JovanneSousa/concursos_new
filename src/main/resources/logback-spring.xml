@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="spring-app"/>
+    <springProperty scope="context" name="lokiUrl" source="loki.url"/>
+    <springProperty scope="context" name="env" source="spring.profiles.active" defaultValue="default"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} [traceId=%X{traceId:-none}] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
+        <http>
+            <url>${lokiUrl}</url>
+        </http>
+        <labels>
+            app = ${appName}
+            env = ${env}
+            level = %level
+        </labels>
+        <message>
+            <pattern>
+                {
+                "timestamp": "%d{yyyy-MM-dd'T'HH:mm:ss.SSSX}",
+                "level": "%level",
+                "service": "${appName}",
+                "traceId": "%X{traceId:-none}",
+                "logger": "%logger{36}",
+                "message": "%replace(%msg){'\"','\\\"'}",
+                "exception": "%replace(%ex{short}){'\"','\\\"'}"
+                }
+            </pattern>
+        </message>
+    </appender>
+
+    <springProfile name="prd">
+        <root level="INFO">
+            <appender-ref ref="LOKI"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="!prd">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+</configuration>
